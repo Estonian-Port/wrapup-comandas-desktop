@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Wrap Up Comandas
+Comment=Gestor de comandas para Sunmi V2 Pro
+Exec=/home/notebook/venv/dist/app_wrapup
+Icon=/home/notebook/.local/share/icons/wrapup.png
+Terminal=false
+Categories=Utility;

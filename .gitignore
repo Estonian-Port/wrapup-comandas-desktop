@@ -1,0 +1,17 @@
+# Entorno virtual (si está en la raíz del repo)
+bin/
+include/
+lib/
+lib64/
+share/
+pyvenv.cfg
+
+# Entorno virtual (si está en una subcarpeta)
+venv/
+__pycache__/
+*.py[cod]
+
+# Compilación de PyInstaller
+build/
+dist/
+*.spec
