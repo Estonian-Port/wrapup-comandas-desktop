@@ -42,7 +42,6 @@ Dependencias de Python:
 Para generar un único binario autónomo que incluya el logo adentro:
 
 ```bash
-cd ~/venv
 source bin/activate
 pyinstaller --noconfirm --onefile --windowed --add-data "logo.png:." app_wrapup.py
 ```
