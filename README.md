@@ -6,13 +6,75 @@ Aplicación de escritorio en **Python + PyQt6** para formatear pedidos copiados 
 
 - **Formateo automático de pedidos:** Detecta el texto crudo del catálogo de WhatsApp Web (en español o japonés), elimina símbolos problemáticos (`•`, tildes, `¡`, `¿`) para evitar caracteres corruptos en la impresora y resalta cantidades, productos y total en negrita/doble altura.
 - **Impresión de logo raster:** Convierte `logo.png` (incluyendo logos con transparencia o colores claros) a bitmap 1-bit y lo envía mediante comandos ESC/POS (`GS v 0`).
-- **Comunicación directa por red:** Envío de trabajos vía socket TCP al puerto `9100` (usando RawBT en modo *LanShare on 9100* en la Sunmi V2 Pro).
+- **Comunicación directa por red:** Envío de trabajos ESC/POS vía TCP al puerto `9100` a la aplicación WrapUp Comandas instalada en la terminal.
 - **Ejecutable autónomo para Linux:** Empaquetado con PyInstaller (`--onefile`), con soporte de ícono en la barra de tareas y lanzador `.desktop` para el escritorio.
+- **Datos de entrega:** Incluye el nombre del cliente y el número de pedido de plataformas externas en el ticket y el historial.
+- **Catálogo de productos:** Permite agregar productos y, al hacer clic en un badge, editar o quitar productos. Sus abreviaturas actualizadas quedan disponibles para nuevos pedidos.
+
+## Formatos de pedido aceptados
+
+En **Detalle del Pedido** se puede pegar el texto copiado de WhatsApp o escribir los productos manualmente. El parser admite estos formatos:
+
+### Pedido copiado de WhatsApp
+
+Reconoce el nombre del producto, su precio, `Cantidad:` y `Total estimado:`. Por ejemplo:
+
+```text
+19:40, 27/12/2026
+Wrap de Pollo Suave
+ARS 18,500.00
+Cantidad: 2
+Fresh Vegano
+ARS 20,400.00
+Cantidad: 1
+Total estimado: ARS 66,900.00
+```
+
+La cantidad se imprime junto al producto (por ejemplo, `2x Pollo Suave`). En el ticket se omite el prefijo `Wrap de`; el pedido original se conserva en el historial.
+
+### Abreviaturas, tamaño y precio
+
+Se aceptan el precio en la misma línea del producto:
+
+```text
+1 x CS ME $4.800
+1 x S XL $5.000
+1 x V ME $4.000
+1 x FG ME $4.000
+```
+
+O en la línea siguiente:
+
+```text
+1 x CS ME
+$4.800
+1 x S XL
+$5.000
+```
+
+También se pueden escribir cantidades mayores, como `3 x CP XL`. Las abreviaturas del catálogo son: `CS` Carne Suave, `CP` Carne Picante, `PS` Pollo Suave, `PM` Pollo Mostaza, `S` Soja, `CB` Cerdo BBQ, `T` Tofu, `V` Vegetales, `FV` Fresh Vegetariano, `FG` Fresh Vegano y `FP` Fresh Original Pollo. Los tamaños reconocidos son `ME` y `XL`.
+
+### Nombres completos
+
+También se puede escribir el nombre completo del producto y poner el precio en la línea siguiente:
+
+```text
+3 x Fresh Original Pollo
+$4.700
+1 x Tofu
+$4.000
+1 x Cerdo BBQ
+$5.000
+```
+
+Los precios se interpretan como precio unitario; el total se calcula multiplicando por la cantidad cuando el pedido no incluye un total. Si el texto trae `Total estimado`, ese importe se conserva como total del pedido.
+
+Para instrucciones de uso de la ventana principal, impresión, configuración e historial, consultar el [Manual de Usuario](docs/manual_usuario.pdf).
 
 ## Requisitos
 
 - Python 3.10+ (probado en Python 3.13 / Debian 13)
-- Terminal **Sunmi V2 Pro** en la misma red Wi-Fi con **RawBT** escuchando en el puerto `9100` (*RAW Mode*)
+- Terminal **Sunmi V2 Pro** en la misma red Wi-Fi con la aplicación **WrapUp Comandas** abierta y disponible en el puerto TCP `9100`
 
 Dependencias de Python:
 - `PyQt6`
@@ -37,12 +99,24 @@ Dependencias de Python:
    python app_wrapup.py
    ```
 
+## Estructura del proyecto
+
+La aplicación está organizada en paquetes con responsabilidades separadas:
+
+- `wrapup/core`: rutas, utilidades de texto y parsing de pedidos.
+- `wrapup/database`: acceso a SQLite y persistencia.
+- `wrapup/printer`: generación de la imagen y el buffer ESC/POS.
+- `wrapup/ui`: ventana principal, configuración e historial.
+- `wrapup/main.py`: inicialización de la aplicación PyQt.
+
+`app_wrapup.py` permanece como punto de entrada compatible con el lanzador y PyInstaller.
+
 ## Compilar ejecutable (Linux)
 
 Para generar un único binario autónomo que incluya el logo adentro:
 
 ```bash
-./venv/bin/python -m PyInstaller --noconfirm --onefile --windowed --add-data "logo.png:." app_wrapup.py
+./venv/bin/python -m PyInstaller --noconfirm --onefile --windowed --add-data "logo.png:." --add-data "arrow_down.svg:." app_wrapup.py
 ```
 
 El ejecutable quedará generado en `dist/app_wrapup`.
